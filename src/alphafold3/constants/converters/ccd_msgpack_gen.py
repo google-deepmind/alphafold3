@@ -42,20 +42,24 @@ def main(argv: Sequence[str]) -> None:
 
   with opener(input_file, 'rb') as f:
     whole_file = f.read()
-  result = {
-      key: dict(sorted(value.to_dict().items()))
-      for key, value in sorted(
-          tqdm.tqdm(
-              cif_dict.parse_multi_data_cif(whole_file).items(), disable=None
-          ),
-          key=lambda item: item[0],
-      )
-  }
-  assert len(result) == whole_file.count(b'data_')
+
+  parsed_items = sorted(
+      tqdm.tqdm(
+          cif_dict.parse_multi_data_cif(whole_file).items(), disable=None
+      ),
+      key=lambda item: item[0],
+  )
+  assert len(parsed_items) == whole_file.count(b'data_')
+  del whole_file  # No longer needed, don't consume RAM unnecessarily.
 
   print(f'Writing {output_file}', flush=True)
+  packer = msgpack.Packer()
   with open(output_file, 'wb') as f:
-    msgpack.pack(result, f)
+    f.write(packer.pack_map_header(len(parsed_items)))
+    for key, value in parsed_items:
+      inner_dict = dict(sorted(value.to_dict().items()))
+      f.write(packer.pack(key))
+      f.write(packer.pack(inner_dict))
   print('Done', flush=True)
 
 if __name__ == '__main__':
