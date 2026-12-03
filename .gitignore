@@ -10,3 +10,6 @@ env/
 
 # Testing caches
 .pytest_cache/
+
+# AlphaFold 3 generated msgpack files
+*.msgpack
