@@ -495,10 +495,7 @@ class ModelRunner:
   ) -> model.ModelResult:
     """Computes a forward pass of the model on a featurised example."""
     featurised_example = jax.device_put(
-        jax.tree_util.tree_map(
-            jnp.asarray, utils.remove_invalidly_typed_feats(featurised_example)
-        ),
-        self._device,
+        utils.remove_invalidly_typed_feats(featurised_example), self._device
     )
 
     result = self._model(rng_key, featurised_example)
