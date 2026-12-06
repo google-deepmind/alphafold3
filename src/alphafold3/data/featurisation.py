@@ -53,6 +53,7 @@ def featurise_input(
     resolve_msa_overlaps: bool = True,
     fix_standalone_glycans: bool = False,
     verbose: bool = False,
+    max_template_date: datetime.date | None = None,
 ) -> Sequence[features.BatchDict]:
   """Featurise the folding input.
 
@@ -83,6 +84,7 @@ def featurise_input(
       trained and evaluated. This has only an effect if filter_leaving_atoms is
       True in the WholePdbPipeline.Config.
     verbose: Whether to print progress messages.
+    max_template_date: Optional latest release date for input templates.
 
   Returns:
     A featurised batch for each rng_seed in the input.
@@ -94,6 +96,7 @@ def featurise_input(
       config=pipeline.WholePdbPipeline.Config(
           buckets=buckets,  # pyrefly: ignore[bad-argument-type]
           ref_max_modified_date=ref_max_modified_date,
+          max_template_date=max_template_date,
           conformer_max_iterations=conformer_max_iterations,
           resolve_msa_overlaps=resolve_msa_overlaps,
           fix_standalone_glycans=fix_standalone_glycans,

@@ -579,6 +579,7 @@ def predict_structure(
     conformer_max_iterations: int | None = None,
     resolve_msa_overlaps: bool = True,
     fix_standalone_glycans: bool = False,
+    max_template_date: datetime.date | None = None,
 ) -> Sequence[ResultsForSeed]:
   """Runs the full inference pipeline to predict structures for each seed."""
 
@@ -591,6 +592,7 @@ def predict_structure(
       ccd=ccd,
       verbose=True,
       ref_max_modified_date=ref_max_modified_date,
+      max_template_date=max_template_date,
       conformer_max_iterations=conformer_max_iterations,
       resolve_msa_overlaps=resolve_msa_overlaps,
       fix_standalone_glycans=fix_standalone_glycans,
@@ -771,6 +773,7 @@ def process_fold_input(
     force_output_dir: bool = False,
     compress_large_output_files: bool = False,
     save_terms_of_use: bool = True,
+    max_template_date: datetime.date | None = None,
 ) -> folding_input.Input:
   ...
 
@@ -790,6 +793,7 @@ def process_fold_input(
     force_output_dir: bool = False,
     compress_large_output_files: bool = False,
     save_terms_of_use: bool = True,
+    max_template_date: datetime.date | None = None,
 ) -> Sequence[ResultsForSeed]:
   ...
 
@@ -808,6 +812,7 @@ def process_fold_input(
     force_output_dir: bool = False,
     compress_large_output_files: bool = False,
     save_terms_of_use: bool = True,
+    max_template_date: datetime.date | None = None,
 ) -> folding_input.Input | Sequence[ResultsForSeed]:
   """Runs data pipeline and/or inference on a single fold input.
 
@@ -827,6 +832,7 @@ def process_fold_input(
       conformer generation fails and the component does not have ideal
       coordinates set. Only for components that have been released before this
       date the model coordinates can be used as a fallback.
+    max_template_date: Optional latest release date for input templates.
     conformer_max_iterations: Optional override for maximum number of iterations
       to run for RDKit conformer search.
     resolve_msa_overlaps: Whether to deduplicate unpaired MSA against paired
@@ -893,6 +899,7 @@ def process_fold_input(
         model_runner=model_runner,
         buckets=buckets,
         ref_max_modified_date=ref_max_modified_date,
+        max_template_date=max_template_date,
         conformer_max_iterations=conformer_max_iterations,
         resolve_msa_overlaps=resolve_msa_overlaps,
         fix_standalone_glycans=fix_standalone_glycans,
@@ -1085,6 +1092,7 @@ def main(_):
         output_dir=_OUTPUT_DIR.value / fold_input.sanitised_name(),
         buckets=tuple(int(bucket) for bucket in _BUCKETS.value),
         ref_max_modified_date=max_template_date,
+        max_template_date=max_template_date,
         conformer_max_iterations=_CONFORMER_MAX_ITERATIONS.value,
         resolve_msa_overlaps=_RESOLVE_MSA_OVERLAPS.value,
         fix_standalone_glycans=_FIX_STANDALONE_GLYCANS.value,

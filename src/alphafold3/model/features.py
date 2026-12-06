@@ -735,6 +735,7 @@ class Templates:
       templates_by_chain_id: Mapping[str, Sequence[folding_input.Template]],
       max_templates: int,
       logging_name: str,
+      max_template_date: datetime.date | None = None,
   ) -> Self:
     """Compute the template features."""
 
@@ -788,6 +789,18 @@ class Templates:
                 include_water=False,
                 include_other=True,  # For non-standard polymer chains.
             )
+            if (
+                max_template_date is not None
+                and struc.release_date is not None
+                and struc.release_date > max_template_date
+            ):
+              logging.info(
+                  'Skipping template %s released on %s after cutoff %s',
+                  struc.name,
+                  struc.release_date,
+                  max_template_date,
+              )
+              continue
             hit_features = templates.get_polymer_features(
                 chain=struc,
                 chain_poly_type=mmcif_names.PROTEIN_CHAIN,

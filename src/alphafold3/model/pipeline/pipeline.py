@@ -355,6 +355,7 @@ class WholePdbPipeline:
         templates_by_chain_id=templates_by_chain_id,
         max_templates=self._config.max_templates,
         logging_name=logging_name,
+        max_template_date=self._config.max_template_date,
     )
 
     ref_max_modified_date = self._config.ref_max_modified_date
