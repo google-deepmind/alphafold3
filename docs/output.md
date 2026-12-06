@@ -45,6 +45,13 @@ The following structure is used within the output directory:
     with highest ranking is the one included in the root directory.
 *   Output terms of use: `TERMS_OF_USE.md`.
 
+If an input repeats a seed value, its first occurrence uses the names above.
+Later occurrences add `_occurrence-N` after `seed-<seed value>`, where `N` is
+the zero-based occurrence index for that seed. This suffix applies to the
+sample, distogram, and embedding names. The ranking CSV then includes a
+`seed_occurrence` column; its first occurrence is `0`. For inputs with unique
+seeds, output names and ranking CSV columns remain unchanged.
+
 Below is an example AlphaFold 3 output directory listing for a job called "Hello
 Fold", that has been ran with 1 seed and 5 samples:
 

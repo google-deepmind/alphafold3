@@ -670,6 +670,8 @@ def write_outputs(
 ) -> None:
   """Writes outputs to the specified output directory."""
   ranking_scores = []
+  seed_occurrences = {}
+  has_duplicate_seed = False
   max_ranking_score = None
   max_ranking_result = None
 
@@ -681,35 +683,41 @@ def write_outputs(
   output_dir.mkdir(parents=True, exist_ok=True)
   for results_for_seed in all_inference_results:
     seed = results_for_seed.seed
+    occurrence = seed_occurrences.get(seed, 0)
+    seed_occurrences[seed] = occurrence + 1
+    has_duplicate_seed |= occurrence > 0
+    seed_label = f'seed-{seed}'
+    if occurrence:
+      seed_label += f'_occurrence-{occurrence}'
     for sample_idx, result in enumerate(results_for_seed.inference_results):
-      sample_dir = output_dir / f'seed-{seed}_sample-{sample_idx}'
+      sample_dir = output_dir / f'{seed_label}_sample-{sample_idx}'
       sample_dir.mkdir(parents=True, exist_ok=True)
       post_processing.write_output(
           inference_result=result,
           output_dir=sample_dir,
-          name=f'{job_name}_seed-{seed}_sample-{sample_idx}',
+          name=f'{job_name}_{seed_label}_sample-{sample_idx}',
           compress=compress_large_output_files,
           keep_license=save_terms_of_use,
       )
       ranking_score = float(result.metadata['ranking_score'])
-      ranking_scores.append((seed, sample_idx, ranking_score))
+      ranking_scores.append((seed, sample_idx, ranking_score, occurrence))
       if max_ranking_score is None or ranking_score > max_ranking_score:
         max_ranking_score = ranking_score
         max_ranking_result = result
 
     if embeddings := results_for_seed.embeddings:
-      embeddings_dir = output_dir / f'seed-{seed}_embeddings'
+      embeddings_dir = output_dir / f'{seed_label}_embeddings'
       embeddings_dir.mkdir(parents=True, exist_ok=True)
       post_processing.write_embeddings(
           embeddings=embeddings,
           output_dir=embeddings_dir,
-          name=f'{job_name}_seed-{seed}',
+          name=f'{job_name}_{seed_label}',
       )
 
     if (distogram := results_for_seed.distogram) is not None:
-      distogram_dir = output_dir / f'seed-{seed}_distogram'
+      distogram_dir = output_dir / f'{seed_label}_distogram'
       distogram_dir.mkdir(parents=True, exist_ok=True)
-      distogram_path = distogram_dir / f'{job_name}_seed-{seed}_distogram.npz'
+      distogram_path = distogram_dir / f'{job_name}_{seed_label}_distogram.npz'
       with io.BytesIO() as bio:
         np.savez_compressed(bio, distogram=distogram.astype(np.float16))
         distogram_path.write_bytes(bio.getvalue())
@@ -729,8 +737,12 @@ def write_outputs(
     ranking_scores_csv_path = output_dir / f'{job_name}_ranking_scores.csv'
     with ranking_scores_csv_path.open('w') as f:
       writer = csv.writer(f)
-      writer.writerow(['seed', 'sample', 'ranking_score'])
-      writer.writerows(ranking_scores)
+      if has_duplicate_seed:
+        writer.writerow(['seed', 'sample', 'ranking_score', 'seed_occurrence'])
+        writer.writerows(ranking_scores)
+      else:
+        writer.writerow(['seed', 'sample', 'ranking_score'])
+        writer.writerows(row[:3] for row in ranking_scores)
 
 
 def replace_db_dir(
