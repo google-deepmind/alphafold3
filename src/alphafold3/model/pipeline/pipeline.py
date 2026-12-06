@@ -92,8 +92,8 @@ class WholePdbPipeline:
     Properties:
       max_atoms_per_token: number of atom slots in one token (was called
         num_dense, and semi-hardcoded to 24 before)
-      pad_num_chains: Size to pad NUM_CHAINS feature dimensions to, only for
-        protein chains.
+      pad_num_chains: Currently unused. Changing this value does not change
+        the shapes of the returned features.
       buckets: Bucket sizes to pad the data to, to avoid excessive
         re-compilation of the model. If None, calculate the appropriate bucket
         size from the number of tokens. If not None, must be a sequence of at
