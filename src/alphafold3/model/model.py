@@ -142,7 +142,9 @@ def get_predicted_structure(
       atom_y=pred_flat_atom_coords[..., 1],  # pyrefly: ignore[bad-argument-type]
       atom_z=pred_flat_atom_coords[..., 2],  # pyrefly: ignore[bad-argument-type]
       atom_b_factor=pred_flat_b_factors,  # pyrefly: ignore[bad-argument-type]
-      atom_occupancy=np.ones(pred_flat_atom_coords.shape[:-1]),  # Always 1.0.
+      atom_occupancy=np.broadcast_to(
+          model_output_to_flat.gather_mask, pred_flat_atom_coords.shape[:-1]
+      ).astype(np.float32),
   )
   # Set manually/differently when adding metadata.
   pred_struc = pred_struc.copy_and_update_globals(release_date=None)

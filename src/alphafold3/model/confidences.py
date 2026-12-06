@@ -111,6 +111,7 @@ def fraction_disordered(
     The fraction of protein residues that are disordered
     (rasa > rasa_disorder_cutoff).
   """
+  struc = struc.filter(mask=struc.atom_occupancy > 0)
   struc = struc.filter_to_entity_type(protein=True)
   rasa = []
   seq_rasa = {}
@@ -160,6 +161,7 @@ def has_clash(
   Returns:
     True if the structure has at least one clashing chain.
   """
+  struc = struc.filter(mask=struc.atom_occupancy > 0)
   struc = struc.filter_to_entity_type(protein=True, rna=True, dna=True)
   if not struc.chains:
     return False
