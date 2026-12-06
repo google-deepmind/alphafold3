@@ -820,8 +820,8 @@ def process_fold_input(
     buckets: Bucket sizes to pad the data to, to avoid excessive re-compilation
       of the model. If None, calculate the appropriate bucket size from the
       number of tokens. If not None, must be a sequence of at least one integer,
-      in strictly increasing order. Will raise an error if the number of tokens
-      is more than the largest bucket size.
+      in strictly increasing order. If the number of tokens exceeds the largest
+      bucket, use the exact token count as a new bucket.
     ref_max_modified_date: Optional maximum date that controls whether to allow
       use of model coordinates for a chemical component from the CCD if RDKit
       conformer generation fails and the component does not have ideal
