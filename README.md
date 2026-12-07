@@ -273,3 +273,7 @@ available with reference to the following:
     See the Supplementary Information of the
     [AlphaFold 3 paper](https://nature.com/articles/s41586-024-07487-w) for
     details.
+
+## Related MCP resources
+
+- [Europe PMC Life Sciences MCP](https://mcpstamp.com/free-servers/europepmc-life-sciences-mcp/) provides zero-key search across biomedical papers, preprints, and citation metadata.
