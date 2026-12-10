@@ -150,9 +150,12 @@ def _get_protein_msa_and_templates(
       paired_protein_msa.depth,
   )
 
+  template_input_msa_a3m = msa.Msa.from_multiple_msas(
+      [uniref90_msa], deduplicate=True
+  ).to_a3m()
   protein_templates = _get_protein_templates(
       sequence=sequence,
-      input_msa_a3m=unpaired_protein_msa.to_a3m(),
+      input_msa_a3m=template_input_msa_a3m,
       run_template_search=run_template_search,
       templates_config=templates_config,
       pdb_database_path=pdb_database_path,
