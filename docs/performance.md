@@ -313,8 +313,10 @@ input sizes.
 ### Compilation Time Workaround with XLA Flags
 
 To work around a known XLA issue causing the compilation time to greatly
-increase, the following environment variable must be set (it is set by default
-in the provided `Dockerfile`).
+increase, `XLA_FLAGS` must include `--xla_gpu_enable_triton_gemm=false`. The
+provided `Dockerfile` sets it, and `run_alphafold.py` adds it when running
+inference on GPU unless `XLA_FLAGS` already sets `--xla_gpu_enable_triton_gemm`.
+If you run the model from your own code, set it yourself.
 
 ```sh
 ENV XLA_FLAGS="--xla_gpu_enable_triton_gemm=false"
@@ -324,7 +326,7 @@ ENV XLA_FLAGS="--xla_gpu_enable_triton_gemm=false"
 
 For all CUDA Capability 7.x GPUs (e.g. V100) the environment variable
 `XLA_FLAGS` must be changed to include
-`--xla_disable_hlo_passes=custom-kernel-fusion-rewriter`. Disabling the Tritron
+`--xla_disable_hlo_passes=custom-kernel-fusion-rewriter`. Disabling the Triton
 GEMM kernels is not necessary as they are not supported for such GPUs.
 
 ```sh
