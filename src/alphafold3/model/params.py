@@ -33,7 +33,6 @@ from typing import IO
 from etils import epath
 import haiku as hk
 import jax
-import jax.numpy as jnp
 import numpy as np
 import zstandard
 
@@ -230,7 +229,9 @@ def get_model_haiku_params(model_dir: epath.PathLike) -> hk.Params:
   model_files, is_compressed = select_model_files(model_dir)
   with open_for_reading(model_files, is_compressed) as stream:  # pyrefly: ignore[bad-argument-type]
     for scope, name, arr in read_records(stream):
-      params.setdefault(scope, {})[name] = jnp.array(arr)
+      # Use jax.device_put rather than jnp.array, which compiles an XLA program
+      # for each distinct shape and dtype and makes loading noticeably slower.
+      params.setdefault(scope, {})[name] = jax.device_put(arr)
   if not params:
     raise FileNotFoundError(f'Model missing from "{model_dir}"')
   return params
