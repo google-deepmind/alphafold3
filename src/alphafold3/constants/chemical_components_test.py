@@ -17,9 +17,13 @@
 # if received directly from Google. Use is subject to terms of use available at
 # https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md
 
+from concurrent import futures
+import os
+
 from absl.testing import absltest
 from absl.testing import parameterized
 from alphafold3.constants import chemical_components
+import msgpack
 
 
 # 4NZ renamed to LIG-DM, ZZR modified to check precedence works.
@@ -300,6 +304,50 @@ class ChemicalComponentDatabaseTest(parameterized.TestCase):
     zzr_comp = ccd.get('ZZR')
     self.assertIsNotNone(zzr_comp)
     self.assertEqual(zzr_comp['_chem_comp.name'][0], 'Test name')
+
+  def _write_msgpack_ccd(self) -> os.PathLike[str]:
+    entries = {
+        'AAA': {'data_': ['AAA'], '_chem_comp.name': ['First']},
+        'ZZR': {'data_': ['ZZR'], '_chem_comp.name': ['Last']},
+    }
+    return self.create_tempfile(content=msgpack.packb(entries), mode='wb')
+
+  def test_msgpack_path(self):
+    ccd = chemical_components.Ccd(ccd_msgpack_path=self._write_msgpack_ccd())
+    self.assertEqual(list(ccd), ['AAA', 'ZZR'])
+    self.assertLen(ccd, 2)
+    self.assertIn('AAA', ccd)
+    self.assertNotIn('BBB', ccd)
+    self.assertEqual(ccd['AAA']['_chem_comp.name'], ['First'])
+    self.assertEqual(ccd['ZZR']['_chem_comp.name'], ['Last'])
+    self.assertIsNone(ccd.get('BBB'))
+    with self.assertRaises(KeyError):
+      _ = ccd['BBB']
+    self.assertEqual(
+        dict(ccd.items()),
+        {
+            'AAA': {'data_': ['AAA'], '_chem_comp.name': ['First']},
+            'ZZR': {'data_': ['ZZR'], '_chem_comp.name': ['Last']},
+        },
+    )
+
+  def test_concurrent_lookups_return_the_same_entry(self):
+    ccd = chemical_components.Ccd(ccd_msgpack_path=self._write_msgpack_ccd())
+    with futures.ThreadPoolExecutor(max_workers=8) as executor:
+      entries = list(executor.map(lambda _: ccd['AAA'], range(64)))
+    for entry in entries:
+      self.assertIs(entry, ccd['AAA'])
+
+  def test_user_ccd_over_msgpack_path(self):
+    ccd = chemical_components.Ccd(
+        ccd_msgpack_path=self._write_msgpack_ccd(), user_ccd=_USER_CCD
+    )
+    # Same order as the dict union of the base CCD and the user CCD.
+    self.assertEqual(list(ccd), ['AAA', 'ZZR', 'LIG-DM'])
+    self.assertLen(ccd, 3)
+    self.assertEqual(ccd['AAA']['_chem_comp.name'], ['First'])
+    self.assertEqual(ccd['ZZR']['_chem_comp.name'], ['Test name'])
+    self.assertIn('LIG-DM', ccd)
 
   def test_bad_user_ccd(self):
     with self.assertRaises(ValueError):

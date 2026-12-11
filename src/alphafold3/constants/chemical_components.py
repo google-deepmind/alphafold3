@@ -19,6 +19,7 @@
 
 """Chemical Components found in PDB (CCD) constants."""
 
+import collections
 from collections.abc import ItemsView, Iterator, KeysView, Mapping, Sequence, ValuesView
 import dataclasses
 import os
@@ -33,11 +34,52 @@ _CCD_MSGPACK_FILE = resources.filename(
 )
 
 
+class _LazyCcdMsgpack(Mapping[str, Mapping[str, Sequence[str]]]):
+  """A CCD MessagePack file whose entries are only decoded when accessed.
+
+  Decoding the whole CCD takes several seconds and a few GB of RAM, while a
+  prediction only needs a handful of components. So only the byte range of
+  each entry is recorded up front, and each entry is decoded on first access.
+  The file must therefore not change while this mapping is in use.
+  """
+
+  def __init__(self, path: os.PathLike[str] | str):
+    self._path = os.path.abspath(path)
+    self._spans: dict[str, tuple[int, int]] = {}
+    self._entries: dict[str, Mapping[str, Sequence[str]]] = {}
+    with open(self._path, 'rb') as f:
+      unpacker = msgpack.Unpacker(f)
+      for _ in range(unpacker.read_map_header()):
+        key = unpacker.unpack()
+        start = unpacker.tell()
+        unpacker.skip()
+        self._spans[key] = (start, unpacker.tell())
+
+  def __getitem__(self, key: str) -> Mapping[str, Sequence[str]]:
+    entry = self._entries.get(key)
+    if entry is None:
+      start, end = self._spans[key]
+      with open(self._path, 'rb') as f:
+        f.seek(start)
+        entry = msgpack.unpackb(f.read(end - start))
+      # If threads race to decode the same entry, all get the first one stored.
+      entry = self._entries.setdefault(key, entry)
+    return entry
+
+  def __contains__(self, key: object) -> bool:
+    return key in self._spans
+
+  def __iter__(self) -> Iterator[str]:
+    return iter(self._spans)
+
+  def __len__(self) -> int:
+    return len(self._spans)
+
+
 @thread_safe.cache_once
-def _load_ccd_msgpack_cached() -> dict[str, Mapping[str, Sequence[str]]]:
-  """Loads the CCD MessagePack file and caches it so it is only loaded once."""
-  with open(_CCD_MSGPACK_FILE, 'rb') as f:
-    return msgpack.unpack(f)
+def _load_ccd_msgpack_cached() -> _LazyCcdMsgpack:
+  """Indexes the CCD MessagePack file once and caches the result."""
+  return _LazyCcdMsgpack(_CCD_MSGPACK_FILE)
 
 
 class Ccd(Mapping[str, Mapping[str, Sequence[str]]]):
@@ -70,8 +112,7 @@ class Ccd(Mapping[str, Mapping[str, Sequence[str]]]):
     if ccd_msgpack_path is None:
       base_ccd = _load_ccd_msgpack_cached()
     else:
-      with open(ccd_msgpack_path, 'rb') as f:
-        base_ccd = msgpack.unpack(f)
+      base_ccd = _LazyCcdMsgpack(ccd_msgpack_path)
 
     if user_ccd is not None:
       if not user_ccd:
@@ -80,9 +121,9 @@ class Ccd(Mapping[str, Mapping[str, Sequence[str]]]):
           key: value.to_dict()
           for key, value in cif_dict.parse_multi_data_cif(user_ccd).items()
       }
-      # Create a copy of the base CCD with the user modifications so the
-      # base CCD is not mutated across different instances of the class.
-      self._dict = {**base_ccd, **user_ccd_cifs}
+      # Layer the user modifications over the base CCD so the base CCD is not
+      # mutated across different instances of the class.
+      self._dict = collections.ChainMap(user_ccd_cifs, base_ccd)  # pyrefly: ignore[bad-argument-type]
     else:
       self._dict = base_ccd
 
