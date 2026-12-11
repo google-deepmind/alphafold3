@@ -105,11 +105,11 @@ class WholePdbPipeline:
       msa_crop_size: Maximum size of MSA to take across all chains.
       max_template_date: Optional max template date to prevent data leakage in
         validation.
-      ref_max_modified_date: Optional maximum date that controls whether to
-        allow use of model coordinates for a chemical component from the CCD if
-        RDKit conformer generation fails and the component does not have ideal
-        coordinates set. Only for components that have been released before this
-        date the model coordinates can be used as a fallback.
+      ref_max_modified_date: Cutoff for using CCD model coordinates when no RDKit
+        conformer is available and ideal coordinates are missing or unknown.
+        The latest CCD modification date must be strictly before the cutoff.
+        If this check is needed and the CCD has a modification date, passing
+        None raises TypeError.
       max_templates: The maximum number of templates to send through the network
         set to 0 to switch off templates.
       max_paired_sequence_per_species: The maximum number of sequences per

@@ -64,11 +64,11 @@ def featurise_input(
       number of tokens. If not None, must be a sequence of at least one integer,
       in strictly increasing order. Will raise an error if the number of tokens
       is more than the largest bucket size.
-    ref_max_modified_date: Optional maximum date that controls whether to allow
-      use of model coordinates for a chemical component from the CCD if RDKit
-      conformer generation fails and the component does not have ideal
-      coordinates set. Only for components that have been released before this
-      date the model coordinates can be used as a fallback.
+    ref_max_modified_date: Cutoff for using CCD model coordinates when no RDKit
+      conformer is available and ideal coordinates are missing or unknown.
+      The latest CCD modification date must be strictly before the cutoff.
+      If this check is needed and the CCD has a modification date, passing
+      None raises TypeError.
     conformer_max_iterations: Optional override for maximum number of iterations
       to run for RDKit conformer search.
     resolve_msa_overlaps: Whether to deduplicate unpaired MSA against paired
