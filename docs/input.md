@@ -169,15 +169,15 @@ The fields specify the following:
     `alphafold3`. See
     [AlphaFold Server JSON Compatibility](#alphafold-server-json-compatibility)
     for more information.
-*   `version: int`: The version of the input JSON. This must be set to 1 or 2.
+*   `version: int`: The version of the input JSON. This must be set to 1, 2, 3, or 4.
     See
     [AlphaFold Server JSON Compatibility](#alphafold-server-json-compatibility)
     and [versions](#versions) below for more information.
 
 ## Versions
 
-The top-level `version` field (for the `alphafold3` dialect) can be either `1`,
-`2`, or `3`. The following features have been added in respective versions:
+The top-level `version` field (for the `alphafold3` dialect) can be `1`, `2`,
+`3`, or `4`. The following features have been added in respective versions:
 
 *   `1`: the initial AlphaFold 3 input format.
 *   `2`: added the option of specifying external MSA and templates using newly
