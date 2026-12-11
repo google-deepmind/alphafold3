@@ -51,6 +51,22 @@ constexpr std::array<std::array<char, 5>, 10'000> MakeStringFrom2DigitNum() {
 
 static constexpr auto kStringFrom2DigitNum = MakeStringFrom2DigitNum();
 
+// Rounds a non-negative finite double to the nearest integer using
+// round-half-to-even, matching `absl::StrFormat("%.*f", ...)` (used for mmCIF
+// formatting) and Python's `round()`.
+//
+// Callers widen `float` to `double` before multiplying by 10 or 100 so the
+// scaled product is exact (24 + 5 <= 53 significand bits) and avoids float32
+// intermediate rounding errors.
+constexpr int RoundNonNegativeHalfToEven(double value) {
+  const int floor_val = static_cast<int>(value);
+  const double frac = value - floor_val;
+  if (frac > 0.5 || (frac == 0.5 && (floor_val & 1) != 0)) {
+    return floor_val + 1;
+  }
+  return floor_val;
+}
+
 // Converts floats in the range [0, 1] to strings with 2 decimal places.
 // Returns "null" for NaN otherwise clamps to [0.00, 1.00].
 constexpr absl::string_view StringFromFraction(float value) {
@@ -58,7 +74,8 @@ constexpr absl::string_view StringFromFraction(float value) {
     return "null";
   }
   float value_clamped = std::clamp(value, 0.f, 1.f);
-  const int index = static_cast<int>(std::round(value_clamped * 100.0f));
+  const int index =
+      RoundNonNegativeHalfToEven(static_cast<double>(value_clamped) * 100.0);
   const auto& result_array = kStringFrom2DigitNum[index];
   absl::string_view result(result_array.data() + 1, result_array.size() - 1);
   if (result.back() == '0') {
@@ -74,7 +91,9 @@ constexpr absl::string_view StringFrom2DigitNum1Decimal(float value) {
     return "null";
   }
   float value_clamped = std::clamp(value, 0.f, 99.9f);
-  const int index = static_cast<int>(std::round(value_clamped * 10.0f)) * 10;
+  const int index =
+      RoundNonNegativeHalfToEven(static_cast<double>(value_clamped) * 10.0) *
+      10;
   const auto& result_array = kStringFrom2DigitNum[index];
   absl::string_view result(result_array.data(), result_array.size() - 1);
   if (result[0] == ' ') {
@@ -90,7 +109,8 @@ constexpr absl::string_view StringFrom2DigitNum2Decimal(float value) {
     return "null";
   }
   float value_clamped = std::clamp(value, 0.f, 99.99f);
-  const int index = static_cast<int>(std::round(value_clamped * 100.0f));
+  const int index =
+      RoundNonNegativeHalfToEven(static_cast<double>(value_clamped) * 100.0);
   const auto& result_array = kStringFrom2DigitNum[index];
   absl::string_view result(result_array.data(), result_array.size());
   if (result[0] == ' ') {

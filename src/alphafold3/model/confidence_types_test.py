@@ -24,6 +24,7 @@ from absl.testing import parameterized
 from alphafold3 import structure
 from alphafold3.model import confidence_types
 from alphafold3.model import model
+from alphafold3.structure import mmcif
 import numpy as np
 
 ConfidenceCategory = confidence_types.ConfidenceCategory
@@ -330,6 +331,147 @@ class StructureConfidenceFullTest(parameterized.TestCase):
     self.assertNotIn('nan', json)
     self.assertNotIn('NaN', json)
     self.assertIn('null', json)
+
+  def test_serialization_atom_plddts_rounding_matches_mmcif(self):
+    # Includes the float32 value from issue #779 (95.72499847f * 100.0f rounds
+    # to 9572.5f in float32), its next representable float32 above the midpoint,
+    # exact half-way ties (round-half-to-even), and range boundaries.
+    below_mid = np.float32(95.72499847)
+    above_mid = np.nextafter(below_mid, np.float32(100.0))
+    b_factors = np.array(
+        [
+            0.0,
+            0.004999999888241291,
+            0.125,
+            0.375,
+            0.625,
+            95.125,
+            95.375,
+            95.625,
+            below_mid,
+            above_mid,
+            99.98499,
+            99.98501,
+            99.99,
+        ],
+        dtype=np.float32,
+    )
+    num_atoms = len(b_factors)
+    struc = structure.from_atom_arrays(
+        res_name=np.array(['ALA'] * num_atoms, dtype=object),
+        res_id=np.arange(1, num_atoms + 1, dtype=np.int32),
+        chain_id=np.array(['A'] * num_atoms, dtype=object),
+        chain_type=np.array(['polypeptide(L)'] * num_atoms, dtype=object),
+        atom_name=np.array(['CA'] * num_atoms, dtype=object),
+        atom_element=np.array(['C'] * num_atoms, dtype=object),
+        atom_b_factor=b_factors,
+    )
+    inference_result = model.InferenceResult(
+        metadata={
+            'token_chain_ids': ['A'],
+            'token_res_ids': [1],
+        },  # pyrefly: ignore[bad-argument-type]
+        numerical_data={
+            'full_pae': np.zeros((1, 1), dtype=np.float32),
+            'contact_probs': np.zeros((1, 1), dtype=np.float32),
+        },
+        predicted_structure=struc,
+    )
+    full_conf = confidence_types.StructureConfidenceFull.from_inference_result(
+        inference_result
+    )
+    from_json = confidence_types.StructureConfidenceFull.from_json(
+        full_conf.to_json()
+    )
+    mmcif_plddts = [
+        float(v) for v in struc.to_mmcif_dict()['_atom_site.B_iso_or_equiv']
+    ]
+    expected = [
+        0.0,
+        0.0,
+        0.12,
+        0.38,
+        0.62,
+        95.12,
+        95.38,
+        95.62,
+        95.72,
+        95.73,
+        99.98,
+        99.99,
+        99.99,
+    ]
+    self.assertEqual(mmcif_plddts, expected)
+    self.assertEqual(from_json.atom_plddts, mmcif_plddts)
+
+  def test_serialization_clamping_and_special_values(self):
+    structure_confidence = confidence_types.StructureConfidenceFull(
+        pae=np.array([[-1.0, -0.0, 99.9, 100.0]], dtype=np.float32),
+        token_chain_ids=['A'],
+        token_res_ids=[1],
+        atom_plddts=[-1.0, -0.0, 100.0, float('inf'), float('-inf')],
+        atom_chain_ids=['A'] * 5,
+        contact_probs=np.array([[-0.5, -0.0, 1.0, 1.5]], dtype=np.float32),
+    )
+    from_json = confidence_types.StructureConfidenceFull.from_json(
+        structure_confidence.to_json()
+    )
+    self.assertEqual(from_json.atom_plddts, [0.0, 0.0, 99.99, 99.99, 0.0])
+    self.assertEqual(from_json.contact_probs, [[0.0, 0.0, 1.0, 1.0]])
+    self.assertEqual(from_json.pae, [[0.0, 0.0, 99.9, 99.9]])
+
+  def test_serialization_contact_probs_and_pae_rounding(self):
+    contact_probs = np.array(
+        [[
+            0.004999999888241291,
+            0.014999999664723873,
+            0.125,
+            0.375,
+            0.625,
+            0.875,
+        ]],
+        dtype=np.float32,
+    )
+    pae = np.array(
+        [[
+            0.25,
+            0.3499999940395355,
+            0.44999998807907104,
+            0.75,
+            95.25,
+            95.75,
+        ]],
+        dtype=np.float32,
+    )
+    structure_confidence = confidence_types.StructureConfidenceFull(
+        pae=pae,
+        token_chain_ids=['A'],
+        token_res_ids=[1],
+        atom_plddts=[0.0],
+        atom_chain_ids=['A'],
+        contact_probs=contact_probs,
+    )
+    from_json = confidence_types.StructureConfidenceFull.from_json(
+        structure_confidence.to_json()
+    )
+    expected_contact_probs = [
+        float(v)
+        for v in mmcif.format_float_array(
+            contact_probs.ravel(), num_decimal_places=2
+        )
+    ]
+    expected_pae = [
+        float(v)
+        for v in mmcif.format_float_array(pae.ravel(), num_decimal_places=1)
+    ]
+    with self.subTest('contact_probs'):
+      self.assertEqual(
+          expected_contact_probs, [0.0, 0.01, 0.12, 0.38, 0.62, 0.88]
+      )
+      self.assertEqual(from_json.contact_probs, [expected_contact_probs])
+    with self.subTest('pae'):
+      self.assertEqual(expected_pae, [0.2, 0.3, 0.4, 0.8, 95.2, 95.8])
+      self.assertEqual(from_json.pae, [expected_pae])
 
 
 class ConfidenceCategoryTest(parameterized.TestCase):
