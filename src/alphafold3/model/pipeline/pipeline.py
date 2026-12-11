@@ -97,8 +97,8 @@ class WholePdbPipeline:
       buckets: Bucket sizes to pad the data to, to avoid excessive
         re-compilation of the model. If None, calculate the appropriate bucket
         size from the number of tokens. If not None, must be a sequence of at
-        least one integer, in strictly increasing order. Will raise an error if
-        the number of tokens is more than the largest bucket size.
+        least one integer, in strictly increasing order. If the number of tokens
+        exceeds the largest bucket, use the exact token count as a new bucket.
       max_total_residues: Any mmCIF with more total residues will be rejected.
         If none, then no limit is applied.
       min_total_residues: Any mmCIF with less total residues will be rejected.
