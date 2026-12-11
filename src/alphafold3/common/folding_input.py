@@ -1559,8 +1559,8 @@ class Input:
 
   def with_multiple_seeds(self, num_seeds: int) -> Self:
     """Returns a copy of the input with num_seeds rng seeds."""
-    if num_seeds <= 1:
-      raise ValueError('Number of seeds must be greater than 1.')
+    if num_seeds < 1:
+      raise ValueError('Number of seeds must be at least 1.')
     if len(self.rng_seeds) != 1:
       raise ValueError('Input must have one rng seed to set multiple seeds.')
 
