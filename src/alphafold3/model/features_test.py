@@ -141,7 +141,6 @@ class FeaturesTest(parameterized.TestCase):
     padding_shapes = features.PaddingShapes(
         num_tokens=4,
         msa_size=0,
-        num_chains=2,
         num_templates=0,
         num_atoms=4,
     )
@@ -189,7 +188,6 @@ class FeaturesTest(parameterized.TestCase):
     padding_shapes = features.PaddingShapes(
         num_tokens=4,
         msa_size=0,
-        num_chains=1,
         num_templates=0,
         num_atoms=4,
     )
@@ -227,7 +225,6 @@ class FeaturesTest(parameterized.TestCase):
     padding_shapes = features.PaddingShapes(
         num_tokens=num_res,
         msa_size=msa_size,
-        num_chains=2,
         num_templates=0,
         num_atoms=num_res,
     )
@@ -300,7 +297,6 @@ class FeaturesTest(parameterized.TestCase):
     padding_shapes = features.PaddingShapes(
         num_tokens=num_res,
         msa_size=0,
-        num_chains=1,
         num_templates=max_templates,
         num_atoms=num_res,
     )

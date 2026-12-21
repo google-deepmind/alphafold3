@@ -61,7 +61,6 @@ _STANDARD_RESIDUES = frozenset({
 class PaddingShapes:
   num_tokens: int
   msa_size: int
-  num_chains: int
   num_templates: int
   num_atoms: int
 
