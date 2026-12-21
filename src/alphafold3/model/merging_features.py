@@ -74,9 +74,8 @@ def merge_msa_features(feat_name: str, chains: list[BatchDict]) -> np.ndarray:
   """Merges MSA features with shape (NUM_SEQ, NUM_RES) across chains."""
   expected_dtype = chains[0][feat_name].dtype
   if '_all_seq' in feat_name:
-    return np.concatenate(
-        [c.get(feat_name, np.array([], expected_dtype)) for c in chains], axis=1
-    )
+     empty = np.empty((chains[0][feat_name].shape[0], 0), dtype=expected_dtype)
+    return np.concatenate([c.get(feat_name, empty) for c in chains], axis=1)
   else:
     # Since each MSA can be of different lengths, we first need to pad them
     # all to the size of the largest MSA before concatenating.
