@@ -18,6 +18,7 @@
 # https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md
 
 from concurrent import futures
+from unittest import mock
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -49,6 +50,44 @@ class ConfidencesTest(parameterized.TestCase):
     struc = structure.from_mmcif(cif_str)
     fraction_disordered = confidences.fraction_disordered(struc=struc)
     self.assertAlmostEqual(fraction_disordered, exp_fraction_disordered)
+
+  @parameterized.parameters(ValueError, RuntimeError)
+  def test_fraction_disordered_dssp_failure(self, error_type):
+    struc = structure.from_mmcif(_TEST_DATA.load('2fid.cif'))
+    with mock.patch.object(
+        confidences,
+        'windowed_solvent_accessible_area',
+        side_effect=error_type('DSSP failed'),
+    ):
+      with self.assertRaisesRegex(
+          RuntimeError, 'rASA calculation failed for chain'
+      ) as raised:
+        confidences.fraction_disordered(struc=struc)
+    self.assertIsInstance(raised.exception.__cause__, error_type)
+
+  @parameterized.parameters(ValueError, RuntimeError)
+  def test_fraction_disordered_dssp_failure_partial(self, error_type):
+    struc = structure.from_mmcif(_TEST_DATA.load('2fid.cif'))
+    with mock.patch.object(
+        confidences,
+        'windowed_solvent_accessible_area',
+        side_effect=[np.array([0.9]), error_type('DSSP failed')],
+    ) as dssp:
+      with self.assertRaisesRegex(
+          RuntimeError, 'rASA calculation failed for chain'
+      ) as raised:
+        confidences.fraction_disordered(struc=struc)
+    self.assertEqual(dssp.call_count, 2)
+    self.assertIsInstance(raised.exception.__cause__, error_type)
+
+  def test_fraction_disordered_dssp_success(self):
+    struc = structure.from_mmcif(_TEST_DATA.load('2fid.cif'))
+    with mock.patch.object(
+        confidences,
+        'windowed_solvent_accessible_area',
+        return_value=np.array([0.0, 1.0]),
+    ):
+      self.assertEqual(confidences.fraction_disordered(struc=struc), 0.5)
 
   def test_fraction_disordered_with_multi_letter_chain_ids(self):
     cif_str = _TEST_DATA.load('3b9f.cif')
