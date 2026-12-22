@@ -115,6 +115,11 @@ def make_backbone_rigid(
   return rigid, rigid_mask
 
 
+def backbone_directions(rigid: geometry.Rigid3Array) -> geometry.Vec3Array:
+  """Returns the unit vector from each residue frame to each residue point."""
+  return rigid[:, None].apply_inverse_to_point(rigid.translation).normalized()  # pyrefly: ignore[bad-index]
+
+
 class TemplateEmbedding(hk.Module):
   """Embed a set of templates."""
 
@@ -306,9 +311,7 @@ class SingleTemplateEmbedding(hk.Module):
           dense_atom_mask,
           template_group_indices.astype(jnp.int32),
       )
-      points = rigid.translation
-      rigid_vec = rigid[:, None].apply_inverse_to_point(points)  # pyrefly: ignore[bad-index]
-      unit_vector = rigid_vec.normalized()
+      unit_vector = backbone_directions(rigid)
       unit_vector = [unit_vector.x, unit_vector.y, unit_vector.z]
 
       unit_vector = [x.astype(dtype) for x in unit_vector]
