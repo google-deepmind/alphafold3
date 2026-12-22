@@ -18,6 +18,7 @@
 # https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md
 
 from absl.testing import absltest
+from alphafold3.jax import geometry
 from alphafold3.model import features
 from alphafold3.model import model_config
 from alphafold3.model.network import modules
@@ -97,6 +98,25 @@ class TemplateModulesTest(absltest.TestCase):
         key=keys[4],
     )
     self.assertTrue(np.isfinite(result).all())
+
+  def test_backbone_directions_self_pair_is_zero(self):
+    rng = np.random.default_rng(0)
+    rotation, _ = np.linalg.qr(rng.normal(size=(8, 3, 3)))
+    rotation[:, :, 0] *= np.linalg.det(rotation)[:, None]
+    rigid = geometry.Rigid3Array(  # pyrefly: ignore[bad-argument-count]
+        geometry.Rot3Array.from_array(jnp.asarray(rotation, dtype=jnp.float32)),
+        geometry.Vec3Array.from_array(
+            jnp.asarray(rng.uniform(-32, 32, size=(8, 3)), dtype=jnp.float32)
+        ),
+    )
+
+    for fn in (
+        template_modules.backbone_directions,
+        jax.jit(template_modules.backbone_directions),
+    ):
+      unit_vector = np.asarray(fn(rigid).to_array())
+      diagonal = unit_vector[np.arange(8), np.arange(8)]
+      np.testing.assert_array_equal(diagonal, np.zeros_like(diagonal))
 
 
 if __name__ == '__main__':
