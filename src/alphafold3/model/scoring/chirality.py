@@ -163,9 +163,10 @@ def compare_chirality(
       the CCD.
 
   Returns:
-    Dictionary mapping chain id to whether chirality mismatches the ref mol.
-    Only single residue ligands where reference molecules are available are
-    compared.
+    Dictionary mapping chain id to whether the compared chiral centres match
+    the reference molecule. A True value can also mean that no chiral centres
+    were compared. Only single residue ligands where reference molecules are
+    available are compared.
   """
   ref_mol_by_chain = ref_mol_by_chain or {}
   test_struc = test_struc.filter_to_entity_type(ligand=True)
