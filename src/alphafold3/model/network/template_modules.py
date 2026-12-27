@@ -67,9 +67,12 @@ def dgram_from_positions(positions, config: DistogramFeaturesConfig):
       keepdims=True,
   )
 
-  dgram = (dist2 > lower_breaks).astype(jnp.float32) * (
-      dist2 < upper_breaks
-  ).astype(jnp.float32)
+  upper_mask = jnp.concatenate(
+      [dist2 <= upper_breaks[:-1], dist2 < upper_breaks[-1:]], axis=-1
+  )
+  dgram = (dist2 > lower_breaks).astype(jnp.float32) * upper_mask.astype(
+      jnp.float32
+  )
   return dgram
 
 

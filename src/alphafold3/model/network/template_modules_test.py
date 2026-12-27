@@ -35,6 +35,37 @@ NUM_DENSE = 24
 
 class TemplateModulesTest(absltest.TestCase):
 
+  def test_distogram_internal_boundaries(self):
+    config = template_modules.DistogramFeaturesConfig(
+        min_bin=2.0, max_bin=4.0, num_bins=3
+    )
+    positions = jnp.array([
+        [0.0, 0.0, 0.0],
+        [2.0, 0.0, 0.0],
+        [2.5, 0.0, 0.0],
+        [3.0, 0.0, 0.0],
+        [3.5, 0.0, 0.0],
+        [4.0, 0.0, 0.0],
+        [4.5, 0.0, 0.0],
+        [10000.0, 0.0, 0.0],
+    ])
+    expected = np.array([
+        [0, 0, 0],
+        [0, 0, 0],
+        [1, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+        [0, 0, 0],
+    ], dtype=np.float32)
+    def dgram_fn(x):
+      return template_modules.dgram_from_positions(x, config)
+    for function in (dgram_fn, jax.jit(dgram_fn)):
+      dgram = function(positions)
+      np.testing.assert_array_equal(dgram[0], expected)
+      np.testing.assert_array_equal(dgram[:, 0], expected)
+
   @hk.testing.transform_and_run
   def test_finite(self):
     config = template_modules.TemplateEmbedding.Config(
