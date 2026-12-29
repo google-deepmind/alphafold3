@@ -974,13 +974,13 @@ class TokenFeatures:
     is_protein = all_tokens.chain_type == mmcif_names.PROTEIN_CHAIN
     is_rna = all_tokens.chain_type == mmcif_names.RNA_CHAIN
     is_dna = all_tokens.chain_type == mmcif_names.DNA_CHAIN
-    is_ligand = np.isin(
+    is_ligand = np.isin(  # pyrefly: ignore[no-matching-overload]
         all_tokens.chain_type, list(mmcif_names.LIGAND_CHAIN_TYPES)  # pyrefly: ignore[bad-argument-type]
     )
     standard_polymer_chain = list(mmcif_names.NON_POLYMER_CHAIN_TYPES) + list(
         mmcif_names.STANDARD_POLYMER_CHAIN_TYPES
     )
-    is_nonstandard_polymer_chain = np.isin(
+    is_nonstandard_polymer_chain = np.isin(  # pyrefly: ignore[no-matching-overload]
         all_tokens.chain_type, standard_polymer_chain, invert=True  # pyrefly: ignore[bad-argument-type]
     )
     is_water = all_tokens.chain_type == mmcif_names.WATER
@@ -1157,8 +1157,8 @@ class PolymerLigandBondInfo:
       # These atom renames are so that we can use the atom layout code with
       # all_tokens, which only has a single atom per token.
       atom_names = bond_layout.atom_name.copy()
-      atom_names[np.isin(bond_layout.chain_type, peptide_types)] = 'CA'  # pyrefly: ignore[bad-argument-type]
-      atom_names[np.isin(bond_layout.chain_type, nucleic_types)] = "C1'"  # pyrefly: ignore[bad-argument-type]
+      atom_names[np.isin(bond_layout.chain_type, peptide_types)] = 'CA'  # pyrefly: ignore[bad-argument-type, no-matching-overload]
+      atom_names[np.isin(bond_layout.chain_type, nucleic_types)] = "C1'"  # pyrefly: ignore[bad-argument-type, no-matching-overload]
       adjusted_bond_layout = atom_layout.AtomLayout(
           atom_name=atom_names,
           res_id=bond_layout.res_id,

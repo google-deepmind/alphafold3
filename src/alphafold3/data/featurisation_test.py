@@ -392,7 +392,7 @@ class FeaturisationTest(test_utils.StructureTestCase):
         # Check that the shape difference is exactly 1 atom in total.
         shape_diff = np.array(fixed.shape) - np.array(unfixed.shape)
         self.assertEqual(shape_diff.sum(), 1, msg=f'{k}: {shape_diff=}')
-      elif not np.equal(fixed, unfixed).all():
+      elif not np.equal(fixed, unfixed).all():  # pyrefly: ignore[no-matching-overload]
         if fixed.size == 1:
           self.assertEqual(fixed.item(), unfixed.item() + 1, msg=k)
         elif k == 'tokens_to_keys:gather_idxs':
