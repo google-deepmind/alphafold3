@@ -356,6 +356,47 @@ class TemplatesV2Test(test_utils.StructureTestCase):
     self.assertSetEqual(observed_chains, expected_chains)  # pyrefly: ignore[bad-argument-type]
     self.assertEqual(filtered_hits.num_hits, expected_num_filtered_hits)
 
+  @parameterized.parameters(0.1, None)
+  def test_filter_skips_hit_with_alignment_error(
+      self, min_align_ratio: float | None
+  ):
+    unalignable_hit = templates.Hit(
+        pdb_id='bad1',
+        auth_chain_id='A',
+        hmmsearch_sequence='ABCDEFGH',
+        structure_sequence='XABCDEFGH',
+        unresolved_res_indices=[],
+        query_sequence=_ARTIFICIAL_QUERY_SEQUENCE,
+        start_index=0,
+        end_index=8,
+        full_length=8,
+        release_date=datetime.date(2010, 1, 1),
+        chain_poly_type=mmcif_names.PROTEIN_CHAIN,
+    )
+    self.assertFalse(
+        unalignable_hit.keep(
+            release_date_cutoff=None,
+            max_subsequence_ratio=None,
+            min_hit_length=None,
+            min_align_ratio=min_align_ratio,
+        )
+    )
+
+    found_templates = templates.Templates(
+        query_sequence=_ARTIFICIAL_QUERY_SEQUENCE,
+        hits=(unalignable_hit, _ARTIFICIAL_HITS_DATA[0]),
+        max_template_date=datetime.date(3000, 1, 1),
+        structure_store=structure_stores.StructureStore(_STRUCTURE_PATH),
+    )
+    filtered = found_templates.filter(
+        max_subsequence_ratio=None,
+        min_align_ratio=min_align_ratio,
+        min_hit_length=None,
+        deduplicate_sequences=False,
+        max_hits=None,
+    )
+    self.assertEqual([h.full_name for h in filtered.hits], ['abcd_A'])
+
   @parameterized.parameters(
       (None, '3000-01-01', '3000-01-01', 3),
       ('2015-01-01', '3000-01-01', '2014-11-02', 1),
