@@ -113,13 +113,7 @@ def fraction_disordered(
   """
   struc = struc.filter_to_entity_type(protein=True)
   rasa = []
-  seq_rasa = {}
-  for chain_id, chain_seq in struc.chain_single_letter_sequence().items():
-    if chain_seq in seq_rasa:
-      # We assume that identical sequences have approximately similar rasa
-      # values to speed up the computation.
-      rasa.extend(seq_rasa[chain_seq])
-      continue
+  for chain_id in struc.chain_single_letter_sequence():
     chain_struc = struc.filter(chain_id=chain_id)
     # Rename the chain to 'A' as MKDSSP supports only single letter chain IDs.
     chain_struc = chain_struc.rename_chain_ids(new_id_by_old_id={chain_id: 'A'})
@@ -127,7 +121,6 @@ def fraction_disordered(
       rasa_per_residue = windowed_solvent_accessible_area(
           chain_struc.to_mmcif()
       )
-      seq_rasa[chain_seq] = rasa_per_residue
       rasa.extend(rasa_per_residue)
     except (ValueError, RuntimeError) as e:
       logging.warning('%s: rasa calculation failed: %s', struc.name, e)
