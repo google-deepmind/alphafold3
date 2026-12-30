@@ -685,7 +685,7 @@ class InputTest(parameterized.TestCase):
     with self.assertRaises(ValueError):
       af_input.with_multiple_seeds(3)
 
-  @parameterized.parameters(0, 1)
+  @parameterized.parameters(0, -1)
   def test_with_multiple_seeds_bad_number_of_seeds(self, num_seeds):
     af_input = folding_input.Input(
         name='test_input',
@@ -694,6 +694,16 @@ class InputTest(parameterized.TestCase):
     )
     with self.assertRaises(ValueError):
       af_input.with_multiple_seeds(num_seeds)
+
+  def test_with_one_requested_seed(self):
+    af_input = folding_input.Input(
+        name='test_input',
+        chains=[folding_input.ProteinChain(id='A', sequence='ACDE', ptms=[])],
+        rng_seeds=[1337],
+    )
+    result = af_input.with_multiple_seeds(1)
+    self.assertEqual(result.rng_seeds, (1337,))
+    self.assertIsNot(result, af_input)
 
   def test_to_json_sequence_deduplication(self):
     af_input = {
