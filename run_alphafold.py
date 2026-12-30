@@ -956,6 +956,19 @@ def main(_):
             ' must be set to "xla".'
         )
     elif _JAX_BACKEND.value == JaxBackend.GPU:
+      # Work around a known XLA issue that greatly increases compilation time
+      # (see docs/performance.md). The Dockerfile sets this flag, but other
+      # installs don't. XLA reads XLA_FLAGS only once, so this must run before
+      # the GPU backend is initialized below. A value not starting with '-' is
+      # the path of a flags file, which is left as is.
+      xla_flags = os.environ.get('XLA_FLAGS', '').strip()
+      flag_names = {flag.split('=')[0] for flag in xla_flags.split()}
+      if (not xla_flags or xla_flags.startswith('-')) and (
+          '--xla_gpu_enable_triton_gemm' not in flag_names
+      ):
+        os.environ['XLA_FLAGS'] = (
+            f'{xla_flags} --xla_gpu_enable_triton_gemm=false'.strip()
+        )
       gpu_devices = jax.local_devices(backend='gpu')
       if gpu_devices:
         compute_capability = gpu_devices[_GPU_DEVICE.value].compute_capability
