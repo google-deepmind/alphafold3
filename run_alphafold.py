@@ -63,6 +63,7 @@ import jax
 from jax import numpy as jnp
 import numpy as np
 import tokamax
+from tokamax._src.ops import op as tokamax_op
 
 _HOME_DIR = epath.Path('~').expanduser()
 _DEFAULT_MODEL_DIR = _HOME_DIR / 'models'
@@ -500,6 +501,14 @@ class ModelRunner:
         ),
         self._device,
     )
+
+    # Tokamax 0.0.12 registers a JAX user context the first time an op is traced
+    # on each thread. That changes the jit cache key, so the next call would
+    # recompile the whole model. Register it on this thread before the first
+    # call. Tokamax 0.0.13+ registers it at import and no longer has this
+    # function. See https://github.com/google-deepmind/alphafold3/issues/754.
+    if hasattr(tokamax_op, 'get_autotuning_cache_overlay_state'):
+      tokamax_op.get_autotuning_cache_overlay_state()
 
     result = self._model(rng_key, featurised_example)
     result = jax.tree.map(np.asarray, result)
