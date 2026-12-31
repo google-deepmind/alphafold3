@@ -130,7 +130,9 @@ def fraction_disordered(
       seq_rasa[chain_seq] = rasa_per_residue
       rasa.extend(rasa_per_residue)
     except (ValueError, RuntimeError) as e:
-      logging.warning('%s: rasa calculation failed: %s', struc.name, e)
+      raise RuntimeError(
+          f'{struc.name}: rASA calculation failed for chain {chain_id}'
+      ) from e
 
   if not rasa:
     return 0.0
